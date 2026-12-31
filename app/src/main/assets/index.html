@@ -1,0 +1,94 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:#0b0d0a;color:#f2f4ee;font:15px sans-serif;padding:20px 18px 100px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:30px;font-weight:900}i{color:#c5f24e;font-style:normal}
+small{color:#9ca192}
+.card{background:#121510;border:1px solid #242820;border-radius:24px;padding:20px;margin-top:16px}
+.page{display:none}.page.on{display:block}
+.ring{width:220px;height:220px;border-radius:50%;margin:0 auto 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(#121510 64%,transparent 65%),conic-gradient(#c5f24e var(--p,0%),#20241d 0)}
+.ring b{font-size:46px}
+button{width:100%;padding:17px;border:0;border-radius:16px;background:#c5f24e;color:#111;font-weight:800;font-size:16px;margin-top:12px}
+button.alt{background:#232720;color:#fff}
+.seg{display:flex;gap:6px}.seg button{margin:0;padding:12px;font-size:14px;background:#0b0d0a;color:#9ca192}
+.seg button.on{background:#c5f24e;color:#111}
+nav{position:fixed;left:12px;right:12px;bottom:12px;display:flex;background:#151912;border:1px solid #2a2f25;border-radius:28px;padding:6px}
+nav button{margin:0;padding:13px 0;background:none;color:#9ca192;font-size:13px}
+nav button.on{background:#2a3318;color:#c5f24e}
+#fx{display:none;position:fixed;top:0;right:0;bottom:0;left:0;background:#0b0d0a;padding:50px 24px;overflow:auto;text-align:center;z-index:2}
+.spin{width:130px;height:130px;margin:0 auto 20px;border-radius:50%;border:8px solid #20241d;border-top-color:#c5f24e;animation:r .8s linear infinite}
+.spin.fin{border-color:#c5f24e;animation:pop .4s}
+.spin.fin:after{content:"✓";font-size:60px;line-height:114px;color:#c5f24e}
+@keyframes r{to{transform:rotate(360deg)}}
+@keyframes pop{from{transform:scale(.6)}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:14px;margin-top:8px;background:#151912;border-radius:14px;animation:up .4s both}
+.row small{text-align:right}
+</style>
+<header><h1>STABLE<i>.</i></h1><small id="model"></small></header>
+<section class="page on" id="Boost">
+ <div class="card"><b>BGMI</b><br><small id="game"></small></div>
+ <div class="card">
+  <div class="ring" id="ring"><b id="temp"></b><small>°C battery</small><small id="status"></small></div>
+  <div class="seg" id="seg"></div>
+  <div class="seg" id="rs" style="margin-top:6px"></div>
+  <button id="go"></button>
+  <button class="alt" onclick="App.open('game')">Launch BGMI</button>
+  <button class="alt" onclick="start('ping','Testing ping')">Ping test (Google DNS)</button>
+ </div>
+</section>
+<section class="page" id="RAM"><div class="card" style="text-align:center"><div class="ring" id="rr"><b id="rp"></b><small>RAM used</small></div><p id="ram"></p><button onclick="start('ram','Clearing RAM')">Clear RAM</button></div></section>
+<section class="page" id="Storage"><div class="card"><h2 id="st"></h2><button onclick="start('clean','Cleaning cache')">Clean cache</button></div></section>
+<section class="page" id="Settings">
+ <div class="card"><p id="dnd"></p><button class="alt" onclick="App.open('dnd')">Allow DND access</button></div>
+ <div class="card"><p id="shz"></p><button class="alt" onclick="App.open('shz')">Connect Shizuku</button></div>
+ <button onclick="start('end','Restoring')">Restore all</button>
+ <p class="card"><small>Built by Choix. All rights reserved.</small></p>
+</section>
+<nav id="nav"></nav>
+<div id="fx"><div id="spin"></div><h2 id="title"></h2><div id="rows"></div><button id="close" onclick="document.getElementById('fx').style.display='none'">Close</button></div>
+<script>
+const $=id=>document.getElementById(id);
+let mode=localStorage.getItem('mode')||'Balanced',s={},t0=0,act='';
+function add(box,text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=()=>fn(b);$(box).append(b);return b}
+['Boost','RAM','Storage','Settings'].forEach((n,i)=>{const t=add('nav',n,b=>{document.querySelectorAll('.page,nav button').forEach(e=>e.classList.remove('on'));$(n).classList.add('on');b.classList.add('on')});if(!i)t.className='on'});
+['Cool','Balanced','Hyper'].forEach(m=>add('seg',m,()=>{if(!s.on){mode=m;localStorage.setItem('mode',m);load()}}));
+const RS={Native:0,'900p':900,'720p':720};
+Object.keys(RS).forEach(n=>add('rs',n,()=>{if(!s.on){App.setRes(RS[n]);load()}}));
+function load(){
+ s=JSON.parse(App.state());
+ $('model').textContent=s.model+' · Android '+s.av+' · '+s.hz+' Hz · '+s.bat+'%';
+ $('temp').textContent=s.temp.toFixed(1);
+ $('ring').style.setProperty('--p',Math.min(s.temp*2,100)+'%');
+ $('game').textContent=s.game?'Installed':'Not installed';
+ $('status').textContent=s.temp>=40?'Phone hot: use Cool':s.on?'Session active':'Ready';
+ $('go').textContent=s.on?'End session':'Boost & Play';
+ $('go').className=s.on?'alt':'';
+ $('rp').textContent=s.rp+'%';
+ $('rr').style.setProperty('--p',s.rp+'%');
+ $('ram').textContent=s.ram;
+ $('st').textContent=s.st;
+ $('dnd').textContent='Do Not Disturb: '+(s.dnd?'allowed':'not allowed');
+ $('shz').textContent='Deep tweaks (Shizuku): '+(s.shz?'connected':'not connected');
+ [...$('rs').children].forEach(b=>b.className=RS[b.textContent]==s.res?'on':'');
+ [...$('seg').children].forEach(b=>b.className=b.textContent==mode?'on':'');
+}
+function start(a,title){
+ t0=Date.now();act=a;$('fx').style.display='block';$('spin').className='spin';$('title').textContent=title+'…';$('rows').innerHTML='';$('close').style.display='none';
+ App.run(a,mode);
+}
+$('go').onclick=()=>s.on?start('end','Ending session'):start('boost','Boosting');
+function done(r){
+ setTimeout(()=>{
+  $('spin').className='spin fin';$('title').textContent='Results';
+  r.forEach((x,i)=>{const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('small');
+   d.className='row';d.style.animationDelay=i*.2+'s';a.textContent=(x[1]?'✓ ':'✕ ')+x[0];b.textContent=x[2];d.append(a,b);$('rows').append(d)});
+  $('close').style.display='block';load();
+  if(act!='boost')return;
+  if(s.pending){const b=add('rows','Keep this resolution & play',()=>{App.keep(s.res);b.remove();App.open('game')});setTimeout(()=>b.remove(),12000)}
+  else if(s.game&&r.every(x=>x[1]))setTimeout(()=>{if($('fx').style.display!='none'){$('fx').style.display='none';App.open('game')}},2500);
+ },Math.max(0,1500-(Date.now()-t0)));
+}
+load();setInterval(load,3000);
+</script>
