@@ -1,0 +1,10 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'com.glass.boost'
+  compileSdk 34
+  defaultConfig { applicationId 'com.glass.boost'; minSdk 26; targetSdk 33; versionCode 11; versionName '2.1' }
+}
+dependencies {
+  implementation 'dev.rikka.shizuku:api:13.1.5'
+  implementation 'dev.rikka.shizuku:provider:13.1.5'
+}
